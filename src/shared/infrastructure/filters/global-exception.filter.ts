@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { Request, Response } from 'express';
+import { STATUS_CODES } from 'node:http';
 import { DomainException } from '../../domain/exceptions/domain.exception';
 import { EntityNotFoundException } from '../../domain/exceptions/entity-not-found.exception';
 
@@ -49,13 +50,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
       if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
+        error = STATUS_CODES[statusCode] || exception.name;
       } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
         const resp = exceptionResponse as Record<string, unknown>;
         message = (resp.message as string | string[]) || exception.message;
         error = (resp.error as string) || exception.name;
       }
 
-      error = this.normalizeErrorName(error);
+      if (typeof exceptionResponse !== 'string') {
+        error = this.normalizeErrorName(error);
+      }
     } else if (exception instanceof Error) {
       message = exception.message;
     }
